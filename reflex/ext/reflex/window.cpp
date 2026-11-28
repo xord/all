@@ -129,6 +129,14 @@ RUCY_DEF0(get_frame)
 RUCY_END
 
 static
+RUCY_DEF0(get_bounds)
+{
+	CHECK;
+	return value(THIS->bounds());
+}
+RUCY_END
+
+static
 RUCY_DEF1(set_menu, menu)
 {
 	CHECK;
@@ -723,6 +731,7 @@ Init_reflex_window ()
 	cWindow.define_method("title",  get_title);
 	cWindow.define_method("frame=", set_frame);
 	cWindow.define_method("frame",  get_frame);
+	cWindow.define_method("bounds", get_bounds);
 	cWindow.define_method("menu=",  set_menu);
 	cWindow.define_method("menu",   get_menu);
 	cWindow.define_method("closable=",              set_closable);

@@ -321,6 +321,12 @@ namespace Reflex
 		return Bounds(x, y, w, h);
 	}
 
+	Bounds
+	Window_get_bounds (const Window& win)
+	{
+		return Window_get_frame(win).move_to(0);
+	}
+
 	void
 	Window_set_menu (Window* window, Menu* menu)
 	{

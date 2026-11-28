@@ -94,6 +94,8 @@ namespace Reflex
 
 			virtual Bounds   frame () const;
 
+			virtual Bounds bounds () const;
+
 			virtual void    set_menu (Menu* menu);
 
 			virtual       Menu* menu ();

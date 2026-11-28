@@ -299,16 +299,18 @@ namespace Reflex
 	}
 
 	static float
-	get_cache_alpha (Window::Data* self, const Point& position)
+	get_cache_alpha (Window* window, const Point& position)
 	{
+		Window::Data* self = window->self.get();
 		if (!self->draw_cache)
 			return 0;
 
 		Rays::activate_offscreen_context();
 
+		Point pos = position - window->bounds().position();
 		Color color;
 		bool ret = Rays::Painter_get_pixel(
-			&color, &self->draw_cache_painter, position.x, position.y);
+			&color, &self->draw_cache_painter, pos.x, pos.y);
 		return ret ? color.alpha : 0;
 	}
 
@@ -352,7 +354,7 @@ namespace Reflex
 		bool inside         = over_and_uncov && is_inside_window(window, pos);
 		bool opaque         =
 			over_and_uncov &&
-			(!inside || get_cache_alpha(self, pos) > self->pointer_through_alpha);
+			(!inside || get_cache_alpha(window, pos) > self->pointer_through_alpha);
 		if (opaque != Xot::has_flag(self->flags, Data::POINTER_THROUGH_PAUSED))
 		{
 			Xot::update_flag(&self->flags, Data::POINTER_THROUGH_PAUSED, opaque);
@@ -432,15 +434,23 @@ namespace Reflex
 	draw_window (Window* window, DrawEvent* event)
 	{
 		Painter* painter = event->painter();
+		Bounds bounds    = event->bounds();
 
 		painter->begin();
 		painter->push_state();
 		{
 			painter->clear();
 
+			// the canvas can not have a negative origin, so shift the painter
+			if (bounds.x != 0 || bounds.y != 0)
+				painter->translate(-bounds.x, -bounds.y);
+
 			window->on_draw(event);
 			if (!event->is_blocked())
-				View_draw_tree(window->root(), event, 0, event->bounds());
+			{
+				View_draw_tree(
+					window->root(), event, -bounds.position(), bounds.dup().move_to(0));
+			}
 		}
 		painter->pop_state();
 		painter->end();
@@ -462,7 +472,7 @@ namespace Reflex
 			if (!painter)
 				Xot::invalid_state_error(__FILE__, __LINE__);
 
-			Bounds bounds = window->frame().move_to(0);
+			Bounds bounds = window->bounds();
 			setup_draw_cache(self, bounds, painter->pixel_density());
 
 			DrawEvent_set_painter(event, painter);
@@ -511,10 +521,10 @@ namespace Reflex
 			if (dsize != 0)
 			{
 				Rays::Bounds b = window->frame();
-				b.move_to(0, 0);
+				b.move_to(0);
 
-				if (window->painter())
-					window->painter()->canvas(b, window->painter()->pixel_density());
+				Painter* p = window->painter();
+				if (p) p->canvas(window->bounds().move_to(0), p->pixel_density());
 
 				if (window->root())
 					View_set_frame(window->root(), b);
@@ -964,8 +974,7 @@ namespace Reflex
 	static bool
 	is_inside_window (Window* window, const Point& position)
 	{
-		View* root = window->root();
-		return root && Bounds(root->frame().size()).is_include(position);
+		return window->root() && window->bounds().is_include(position);
 	}
 
 	static bool
@@ -1503,6 +1512,12 @@ namespace Reflex
 	Window::frame () const
 	{
 		return Window_get_frame(*this);
+	}
+
+	Bounds
+	Window::bounds () const
+	{
+		return Window_get_bounds(*this);
 	}
 
 	void

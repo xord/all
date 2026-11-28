@@ -149,8 +149,19 @@ namespace Reflex
 	Bounds
 	Window_get_frame (const Window& window)
 	{
-		CGRect b = get_vc(&window).reflexView.bounds;
+		UIView* view = get_vc(&window).reflexView;
+		CGRect b     = UIEdgeInsetsInsetRect(view.bounds, view.safeAreaInsets);
 		return Bounds(b.origin.x, b.origin.y, b.size.width, b.size.height);
+	}
+
+	Bounds
+	Window_get_bounds (const Window& window)
+	{
+		UIView* view   = get_vc(&window).reflexView;
+		CGRect b       = view.bounds;
+		UIEdgeInsets i = view.safeAreaInsets;
+		return Bounds(
+			b.origin.x - i.left, b.origin.y - i.top, b.size.width, b.size.height);
 	}
 
 	void

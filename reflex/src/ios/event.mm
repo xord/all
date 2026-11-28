@@ -70,9 +70,10 @@ namespace Reflex
 	}
 
 	static Point
-	to_point (const CGPoint& point)
+	to_window_point (UIView* view, const CGPoint& point)
 	{
-		return Point(point.x, point.y);
+		UIEdgeInsets insets = view.safeAreaInsets;
+		return Point(point.x - insets.left, point.y - insets.top);
 	}
 
 	static uint
@@ -138,7 +139,7 @@ namespace Reflex
 				0,
 				type,
 				action,
-				to_point([touch locationInView: view]),
+				to_window_point(view, [touch locationInView: view]),
 				get_modifiers(event),
 				(uint) touch.tapCount,
 				action == Pointer::MOVE,
@@ -157,7 +158,7 @@ namespace Reflex
 			if (action != Pointer::DOWN)
 			{
 				Pointer_set_prev_position(
-					&pointer, to_point([touch previousLocationInView: view]));
+					&pointer, to_window_point(view, [touch previousLocationInView: view]));
 			}
 
 			if (pointer)
@@ -177,7 +178,7 @@ namespace Reflex
 			0,
 			type,
 			action,
-			to_point([recognizer locationInView: view]),
+			to_window_point(view, [recognizer locationInView: view]),
 			get_modifiers(nil),
 			0,
 			false,
@@ -200,7 +201,7 @@ namespace Reflex
 	{
 		assert(recognizer && view);
 
-		WheelEvent_set_position(this, to_point(position));
+		WheelEvent_set_position(this, to_window_point(view, position));
 
 		CGPoint delta       = [recognizer translationInView: view];
 		this->dposition().x = delta.x;

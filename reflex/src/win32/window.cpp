@@ -1181,6 +1181,12 @@ namespace Reflex
 		return Screen_from_native_coord(get_client_rect(get_data(&window)->hwnd));
 	}
 
+	Bounds
+	Window_get_bounds (const Window& window)
+	{
+		return Window_get_frame(window).move_to(0);
+	}
+
 	void
 	Window_set_menu (Window* window, Menu* menu)
 	{

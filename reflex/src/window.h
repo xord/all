@@ -178,6 +178,8 @@ namespace Reflex
 
 	Bounds Window_get_frame (const Window& window);
 
+	Bounds Window_get_bounds (const Window& window);
+
 	void Window_set_menu (Window* window, Menu* menu);
 
 	Screen Window_get_screen (const Window& window);

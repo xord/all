@@ -79,6 +79,11 @@ class TestWindow < Test::Unit::TestCase
     assert_equal b, w.frame.to_a
   end
 
+  def test_bounds()
+    w = window frame: [100, 200, 300, 400]
+    assert_equal w.frame.move_to(0, 0), w.bounds
+  end
+
   def test_menu()
     w = window
     m = Reflex::Menu.new
