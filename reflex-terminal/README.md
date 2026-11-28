@@ -75,6 +75,22 @@ $ rake ext        # clones + builds libghostty-vt (first time only), then the ex
 $ rake test
 ```
 
+## Packaging
+
+An app with reflex-terminal in its `Gemfile` is packaged by
+[reflex-packager](https://github.com/xord/reflex-packager) as the other
+libraries are. On GitHub Actions, the workflow of the packager needs
+`zig: true` to set up Zig, as the gem builds libghostty-vt when it is
+installed:
+
+```yaml
+jobs:
+  release:
+    uses: xord/reflex-packager/.github/workflows/package.yml@master
+    with:
+      zig: true
+```
+
 ## Limitations
 
 - On Linux, `TerminalView` needs a font handed to it (`font:` with a
@@ -87,6 +103,8 @@ $ rake test
 - No image protocols (Kitty graphics, Sixel).
 - No copy UI. Text is selected by a drag, a double or a triple click, and
   `#selected_text` returns it, for the application to copy.
+- Not verified on the Mac App Store yet, where the sandbox of the app may
+  not let it spawn a shell.
 
 ## Updating the vendored libghostty-vt
 
