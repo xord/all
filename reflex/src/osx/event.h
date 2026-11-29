@@ -12,6 +12,9 @@ namespace Reflex
 {
 
 
+	class Window;
+
+
 	class NativeKeyEvent : public KeyEvent
 	{
 
@@ -48,7 +51,7 @@ namespace Reflex
 		public:
 
 			NativePointerEvent (
-				NSEvent* event, NSView* view, Pointer::Action action);
+				const Window& window, NSEvent* event, Pointer::Action action);
 
 	};// NativePointerEvent
 
@@ -58,7 +61,7 @@ namespace Reflex
 
 		public:
 
-			NativeWheelEvent (NSEvent* event, NSView* view);
+			NativeWheelEvent (const Window& window, NSEvent* event);
 
 	};// NativeWheelEvent
 

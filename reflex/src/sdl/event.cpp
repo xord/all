@@ -4,6 +4,7 @@
 
 #include "reflex/exception.h"
 #include "reflex/debug.h"
+#include "window.h"
 
 
 namespace Reflex
@@ -109,13 +110,13 @@ namespace Reflex
 	}
 
 	NativePointerEvent::NativePointerEvent (
-		SDL_Window* window, const SDL_MouseButtonEvent& e, Pointer::Action action)
+		const Window& window, const SDL_MouseButtonEvent& e, Pointer::Action action)
 	{
 		PointerEvent_add_pointer(this, Pointer(
 			0,
 			get_pointer_type(e.button),
 			action,
-			Point(e.x, e.y),
+			Window_from_native_coord(window, e.x, e.y),
 			get_modifiers(SDL_GetModState()),
 			(uint) e.clicks,
 			false,
@@ -123,13 +124,13 @@ namespace Reflex
 	}
 
 	NativePointerEvent::NativePointerEvent (
-		SDL_Window* window, const SDL_MouseMotionEvent& e)
+		const Window& window, const SDL_MouseMotionEvent& e)
 	{
 		PointerEvent_add_pointer(this, Pointer(
 			0,
 			get_current_pointer_type(e.state),
 			Pointer::MOVE,
-			Point(e.x, e.y),
+			Window_from_native_coord(window, e.x, e.y),
 			get_modifiers(SDL_GetModState()),
 			0,
 			e.state & (SDL_BUTTON_LMASK | SDL_BUTTON_RMASK | SDL_BUTTON_MMASK),
@@ -137,19 +138,19 @@ namespace Reflex
 	}
 
 	NativePointerEvent::NativePointerEvent (
-		SDL_Window* window, const SDL_TouchFingerEvent& e, Pointer::Action action)
+		const Window& window, const SDL_TouchFingerEvent& e, Pointer::Action action)
 	{
 		uint mods = get_modifiers(SDL_GetModState());
 		double t  = time();
 
-		int w = 0, h = 0;
-		if (window) SDL_GetWindowSize(window, &w, &h);
+		Bounds b = Window_get_bounds(window);
+		coord w  = b.width, h = b.height;
 
 		PointerEvent_add_pointer(this, Pointer(
 			(uint) e.fingerId,
 			Pointer::TOUCH,
 			action,
-			Point(e.x * w, e.y * h),
+			Window_from_native_coord(window, e.x * w, e.y * h),
 			mods,
 			0,
 			action == Pointer::MOVE,
@@ -164,7 +165,7 @@ namespace Reflex
 				(uint) finger->id,
 				Pointer::TOUCH,
 				Pointer::STAY,
-				Point(finger->x * w, finger->y * h),
+				Window_from_native_coord(window, finger->x * w, finger->y * h),
 				mods,
 				0,
 				true,
@@ -173,7 +174,7 @@ namespace Reflex
 	}
 
 	NativePointerEvent::NativePointerEvent (
-		SDL_Window* window, Pointer::Action action)
+		const Window& window, Pointer::Action action)
 	{
 		int x = 0, y = 0;
 		Uint32 state = SDL_GetMouseState(&x, &y);
@@ -182,7 +183,7 @@ namespace Reflex
 			0,
 			get_current_pointer_type(state),
 			action,
-			Point(x, y),
+			Window_from_native_coord(window, x, y),
 			get_modifiers(SDL_GetModState()),
 			0,
 			false,
@@ -199,7 +200,7 @@ namespace Reflex
 	}
 
 	NativeWheelEvent::NativeWheelEvent (
-		const SDL_MouseWheelEvent& e, SDL_Window* window)
+		const Window& window, const SDL_MouseWheelEvent& e)
 	:	WheelEvent(
 			0, 0, 0,
 			to_wheel_pixels(e, e.preciseX), to_wheel_pixels(e, -e.preciseY), 0,
@@ -207,7 +208,7 @@ namespace Reflex
 	{
 		int mx, my;
 		SDL_GetMouseState(&mx, &my);
-		WheelEvent_set_position(this, Point(mx, my));
+		WheelEvent_set_position(this, Window_from_native_coord(window, mx, my));
 	}
 
 

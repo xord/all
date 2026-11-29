@@ -1388,16 +1388,17 @@ namespace Reflex
 	Window_from_native_coord (const Window& window, coord x, coord y)
 	{
 		float density = Window_get_pixel_density(window);
-		return Point(x / density, y / density);
+		return Point(x / density, y / density) + Window_get_bounds(window).position();
 	}
 
 	POINT
 	Window_to_native_coord (const Window& window, const Point& point)
 	{
 		float density = Window_get_pixel_density(window);
+		Point p       = point - Window_get_bounds(window).position();
 		return {
-			(LONG) lround(point.x * density),
-			(LONG) lround(point.y * density)
+			(LONG) lround(p.x * density),
+			(LONG) lround(p.y * density)
 		};
 	}
 

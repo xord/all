@@ -7,6 +7,7 @@
 #import <Cocoa/Cocoa.h>
 #include "reflex/exception.h"
 #include "reflex/debug.h"
+#include "window.h"
 
 
 namespace Reflex
@@ -26,16 +27,6 @@ namespace Reflex
 			(flags & NSEventModifierFlagNumericPad ? MOD_NUMPAD   : 0) |
 			(flags & NSEventModifierFlagHelp       ? MOD_HELP     : 0) |
 			(flags & NSEventModifierFlagFunction   ? MOD_FUNCTION : 0);
-	}
-
-	static Point
-	get_pointer_position (NSEvent* e, NSView* view)
-	{
-		assert(view);
-
-		NSPoint p = [view convertPoint: e.locationInWindow fromView: nil];
-		p.y = view.bounds.size.height - p.y;
-		return Point(p.x, p.y);
 	}
 
 	uint
@@ -218,14 +209,14 @@ namespace Reflex
 	}
 
 	NativePointerEvent::NativePointerEvent (
-		NSEvent* event, NSView* view, Pointer::Action action)
+		const Window& window, NSEvent* event, Pointer::Action action)
 	{
 		bool dragging = is_pointer_dragging(event);
 		PointerEvent_add_pointer(this, Pointer(
 			0,
 			get_pointer_type(event),
 			action,
-			get_pointer_position(event, view),
+			Window_from_native_coord(window, event.locationInWindow),
 			get_modifiers(event),
 			get_click_count(event, action, dragging),
 			dragging,
@@ -239,7 +230,7 @@ namespace Reflex
 		return delta * (e.hasPreciseScrollingDeltas ? 1 : WHEEL_PIXELS_PER_LINE);
 	}
 
-	NativeWheelEvent::NativeWheelEvent (NSEvent* e, NSView* view)
+	NativeWheelEvent::NativeWheelEvent (const Window& window, NSEvent* e)
 	:	WheelEvent(
 			0, 0, 0,
 			to_wheel_pixels(e,  e.scrollingDeltaX),
@@ -247,7 +238,8 @@ namespace Reflex
 			0,
 			get_modifiers(e))
 	{
-		WheelEvent_set_position(this, get_pointer_position(e, view));
+		WheelEvent_set_position(
+			this, Window_from_native_coord(window, e.locationInWindow));
 	}
 
 

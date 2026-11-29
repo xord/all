@@ -158,10 +158,17 @@ namespace Reflex
 	Window_get_bounds (const Window& window)
 	{
 		UIView* view   = get_vc(&window).reflexView;
-		CGRect b       = view.bounds;
+		CGSize s       = view.bounds.size;
 		UIEdgeInsets i = view.safeAreaInsets;
-		return Bounds(
-			b.origin.x - i.left, b.origin.y - i.top, b.size.width, b.size.height);
+		return Bounds(-i.left, -i.top, s.width, s.height);
+	}
+
+	Point
+	Window_from_native_coord (const Window& window, CGPoint point)
+	{
+		UIView* view = get_vc(&window).reflexView;
+		CGPoint p    = [view convertPoint: point fromView: nil];
+		return Point(p.x, p.y) + Window_get_bounds(window).position();
 	}
 
 	void

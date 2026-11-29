@@ -12,6 +12,9 @@ namespace Reflex
 {
 
 
+	class Window;
+
+
 	class NativeKeyEvent : public KeyEvent
 	{
 
@@ -29,11 +32,11 @@ namespace Reflex
 		public:
 
 			NativePointerEvent (
-				UIView* view, UIHoverGestureRecognizer* recognizer,
+				const Window& window, UIHoverGestureRecognizer* recognizer,
 				NSSet* touches, UIEvent* event);
 
 			NativePointerEvent (
-				UIView* view, UIHoverGestureRecognizer* recognizer,
+				const Window& window, UIHoverGestureRecognizer* recognizer,
 				Pointer::Action action, bool pen);
 
 	};// NativePointerEvent
@@ -45,7 +48,8 @@ namespace Reflex
 		public:
 
 			NativeWheelEvent (
-				UIPanGestureRecognizer* recognizer, UIView* view, CGPoint position);
+				const Window& window, UIPanGestureRecognizer* recognizer,
+				CGPoint position);
 
 	};// NativeWheelEvent
 

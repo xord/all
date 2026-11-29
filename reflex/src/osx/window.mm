@@ -154,6 +154,16 @@ namespace Reflex
 		return Window_get_frame(window).move_to(0);
 	}
 
+	Point
+	Window_from_native_coord (const Window& window, NSPoint point)
+	{
+		NSView* view = get_native(&window).contentView;
+		NSPoint p    = [view convertPoint: point fromView: nil];
+		return
+			Point(p.x, view.bounds.size.height - p.y) +
+			Window_get_bounds(window).position();
+	}
+
 	void
 	Window_set_menu (Window* window, Menu* menu)
 	{
@@ -272,9 +282,7 @@ namespace Reflex
 
 		NSRect screen_rect = NSMakeRect(screen_pos.x, screen_pos.y, 0, 0);
 		NSRect window_rect = [native convertRectFromScreen: screen_rect];
-		NSView* view       = native.contentView;
-		NSPoint view_pos   = [view convertPoint: window_rect.origin fromView: nil];
-		position->reset(view_pos.x, view.bounds.size.height - view_pos.y);
+		*position          = Window_from_native_coord(window, window_rect.origin);
 		return true;
 	}
 

@@ -37,6 +37,8 @@ namespace Reflex
 	NSWindowStyleMask Window_make_style_mask (
 		uint flags, NSWindowStyleMask styleMask = 0);
 
+	Point Window_from_native_coord (const Window& window, NSPoint point);
+
 
 }// Reflex
 

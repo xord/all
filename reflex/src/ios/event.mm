@@ -69,13 +69,6 @@ namespace Reflex
 		}
 	}
 
-	static Point
-	to_window_point (UIView* view, const CGPoint& point)
-	{
-		UIEdgeInsets insets = view.safeAreaInsets;
-		return Point(point.x - insets.left, point.y - insets.top);
-	}
-
 	static uint
 	to_modifiers (NSInteger flags)
 	{
@@ -125,10 +118,10 @@ namespace Reflex
 
 
 	NativePointerEvent::NativePointerEvent (
-		UIView* view, UIHoverGestureRecognizer* recognizer,
+		const Window& window, UIHoverGestureRecognizer* recognizer,
 		NSSet* touches, UIEvent* event)
 	{
-		assert(view && recognizer);
+		assert(recognizer);
 
 		for (UITouch* touch in touches)
 		{
@@ -139,7 +132,7 @@ namespace Reflex
 				0,
 				type,
 				action,
-				to_window_point(view, [touch locationInView: view]),
+				Window_from_native_coord(window, [touch locationInView: nil]),
 				get_modifiers(event),
 				(uint) touch.tapCount,
 				action == Pointer::MOVE,
@@ -158,7 +151,7 @@ namespace Reflex
 			if (action != Pointer::DOWN)
 			{
 				Pointer_set_prev_position(
-					&pointer, to_window_point(view, [touch previousLocationInView: view]));
+					&pointer, Window_from_native_coord(window, [touch previousLocationInView: nil]));
 			}
 
 			if (pointer)
@@ -167,10 +160,10 @@ namespace Reflex
 	}
 
 	NativePointerEvent::NativePointerEvent (
-		UIView* view, UIHoverGestureRecognizer* recognizer,
+		const Window& window, UIHoverGestureRecognizer* recognizer,
 		Pointer::Action action, bool pen)
 	{
-		assert(view && recognizer);
+		assert(recognizer);
 
 		uint type = pen ? Pointer::PEN : Pointer::MOUSE;
 
@@ -178,7 +171,7 @@ namespace Reflex
 			0,
 			type,
 			action,
-			to_window_point(view, [recognizer locationInView: view]),
+			Window_from_native_coord(window, [recognizer locationInView: nil]),
 			get_modifiers(nil),
 			0,
 			false,
@@ -196,14 +189,15 @@ namespace Reflex
 
 
 	NativeWheelEvent::NativeWheelEvent (
-		UIPanGestureRecognizer* recognizer, UIView* view, CGPoint position)
+		const Window& window, UIPanGestureRecognizer* recognizer,
+		CGPoint position)
 	:	WheelEvent(0, 0, 0, 0, 0, 0, get_modifiers(nil))
 	{
-		assert(recognizer && view);
+		assert(recognizer);
 
-		WheelEvent_set_position(this, to_window_point(view, position));
+		WheelEvent_set_position(this, Window_from_native_coord(window, position));
 
-		CGPoint delta       = [recognizer translationInView: view];
+		CGPoint delta       = [recognizer translationInView: nil];
 		this->dposition().x = delta.x;
 		this->dposition().y = delta.y;
 	}

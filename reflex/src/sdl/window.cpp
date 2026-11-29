@@ -327,6 +327,12 @@ namespace Reflex
 		return Window_get_frame(win).move_to(0);
 	}
 
+	Point
+	Window_from_native_coord (const Window& win, coord x, coord y)
+	{
+		return Point(x, y) + Window_get_bounds(win).position();
+	}
+
 	void
 	Window_set_menu (Window* window, Menu* menu)
 	{
@@ -483,14 +489,14 @@ namespace Reflex
 
 					case SDL_WINDOWEVENT_ENTER:
 					{
-						NativePointerEvent e(self->native, Pointer::ENTER);
+						NativePointerEvent e(*win, Pointer::ENTER);
 						Window_call_pointer_event(win, &e);
 						break;
 					}
 
 					case SDL_WINDOWEVENT_LEAVE:
 					{
-						NativePointerEvent e(self->native, Pointer::LEAVE);
+						NativePointerEvent e(*win, Pointer::LEAVE);
 						Window_call_pointer_event(win, &e);
 						break;
 					}
@@ -534,7 +540,7 @@ namespace Reflex
 
 			case SDL_MOUSEBUTTONDOWN:
 			{
-				NativePointerEvent e(self->native, event.button, Pointer::DOWN);
+				NativePointerEvent e(*win, event.button, Pointer::DOWN);
 				Window_call_pointer_event(win, &e);
 
 				#if SDL_VERSION_ATLEAST(2, 0, 4)
@@ -545,7 +551,7 @@ namespace Reflex
 
 			case SDL_MOUSEBUTTONUP:
 			{
-				NativePointerEvent e(self->native, event.button, Pointer::UP);
+				NativePointerEvent e(*win, event.button, Pointer::UP);
 				Window_call_pointer_event(win, &e);
 
 				#if SDL_VERSION_ATLEAST(2, 0, 4)
@@ -559,35 +565,35 @@ namespace Reflex
 
 			case SDL_MOUSEMOTION:
 			{
-				NativePointerEvent e(self->native, event.motion);
+				NativePointerEvent e(*win, event.motion);
 				Window_call_pointer_event(win, &e);
 				break;
 			}
 
 			case SDL_MOUSEWHEEL:
 			{
-				NativeWheelEvent e(event.wheel, self->native);
+				NativeWheelEvent e(*win, event.wheel);
 				Window_call_wheel_event(win, &e);
 				break;
 			}
 
 			case SDL_FINGERDOWN:
 			{
-				NativePointerEvent e(self->native, event.tfinger, Pointer::DOWN);
+				NativePointerEvent e(*win, event.tfinger, Pointer::DOWN);
 				Window_call_pointer_event(win, &e);
 				break;
 			}
 
 			case SDL_FINGERUP:
 			{
-				NativePointerEvent e(self->native, event.tfinger, Pointer::UP);
+				NativePointerEvent e(*win, event.tfinger, Pointer::UP);
 				Window_call_pointer_event(win, &e);
 				break;
 			}
 
 			case SDL_FINGERMOTION:
 			{
-				NativePointerEvent e(self->native, event.tfinger, Pointer::MOVE);
+				NativePointerEvent e(*win, event.tfinger, Pointer::MOVE);
 				Window_call_pointer_event(win, &e);
 				break;
 			}

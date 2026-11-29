@@ -4,6 +4,7 @@
 #define __REFLEX_SRC_IOS_WINDOW_H__
 
 
+#import <CoreGraphics/CGGeometry.h>
 #include "../window.h"
 
 
@@ -30,6 +31,8 @@ namespace Reflex
 	      WindowData& Window_get_data (Window* window);
 
 	const WindowData& Window_get_data (const Window* window);
+
+	Point Window_from_native_coord (const Window& window, CGPoint point);
 
 
 }// Reflex

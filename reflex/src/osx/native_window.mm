@@ -461,8 +461,9 @@ move_to_main_screen_origin (NativeWindow* window)
 		if (!focus) return NSZeroRect;
 
 		Reflex::Bounds b = focus->text_input_bounds();
-		Reflex::Point p1 = focus->to_window(b.position());
-		Reflex::Point p2 = focus->to_window(b.position() + b.size());
+		Reflex::Point o  = win->bounds().position();
+		Reflex::Point p1 = focus->to_window(b.position())            - o;
+		Reflex::Point p2 = focus->to_window(b.position() + b.size()) - o;
 
 		return NSMakeRect(p1.x, view.bounds.size.height - p2.y, p2.x - p1.x, p2.y - p1.y);
 	}
@@ -472,9 +473,9 @@ move_to_main_screen_origin (NativeWindow* window)
 		Reflex::Window* win = self.window;
 		if (!win) return;
 
-		Reflex::NativePointerEvent e(event, view, Reflex::Pointer::DOWN);
+		Reflex::NativePointerEvent e(*win, event, Reflex::Pointer::DOWN);
 
-		if (e[0].position().y < 0)
+		if (e[0].position().y < win->bounds().y)
 		{
 			// ignore mouseDown event since the mouseUp event to the window title bar
 			// will not come and will break clicking_count.
@@ -489,7 +490,7 @@ move_to_main_screen_origin (NativeWindow* window)
 		Reflex::Window* win = self.window;
 		if (!win) return;
 
-		Reflex::NativePointerEvent e(event, view, Reflex::Pointer::UP);
+		Reflex::NativePointerEvent e(*win, event, Reflex::Pointer::UP);
 		Window_call_pointer_event(win, &e);
 	}
 
@@ -498,7 +499,7 @@ move_to_main_screen_origin (NativeWindow* window)
 		Reflex::Window* win = self.window;
 		if (!win) return;
 
-		Reflex::NativePointerEvent e(event, view, Reflex::Pointer::MOVE);
+		Reflex::NativePointerEvent e(*win, event, Reflex::Pointer::MOVE);
 		Window_call_pointer_event(win, &e);
 	}
 
@@ -513,7 +514,7 @@ move_to_main_screen_origin (NativeWindow* window)
 		NSPoint pos = [view convertPoint: event.locationInWindow fromView: nil];
 		if (!NSPointInRect(pos, view.bounds)) return;
 
-		Reflex::NativePointerEvent e(event, view, Reflex::Pointer::MOVE);
+		Reflex::NativePointerEvent e(*win, event, Reflex::Pointer::MOVE);
 		Window_call_pointer_event(win, &e);
 	}
 
@@ -522,7 +523,7 @@ move_to_main_screen_origin (NativeWindow* window)
 		Reflex::Window* win = self.window;
 		if (!win) return;
 
-		Reflex::NativePointerEvent e(event, view, Reflex::Pointer::ENTER);
+		Reflex::NativePointerEvent e(*win, event, Reflex::Pointer::ENTER);
 		Window_call_pointer_event(win, &e);
 	}
 
@@ -531,7 +532,7 @@ move_to_main_screen_origin (NativeWindow* window)
 		Reflex::Window* win = self.window;
 		if (!win) return;
 
-		Reflex::NativePointerEvent e(event, view, Reflex::Pointer::LEAVE);
+		Reflex::NativePointerEvent e(*win, event, Reflex::Pointer::LEAVE);
 		Window_call_pointer_event(win, &e);
 	}
 
@@ -540,7 +541,7 @@ move_to_main_screen_origin (NativeWindow* window)
 		Reflex::Window* win = self.window;
 		if (!win) return;
 
-		Reflex::NativeWheelEvent e(event, view);
+		Reflex::NativeWheelEvent e(*win, event);
 		Window_call_wheel_event(win, &e);
 	}
 

@@ -503,7 +503,7 @@ ReflexViewController_get_show_fun ()
 		Reflex::Window* win = self.window;
 		if (!win) return;
 
-		Reflex::NativePointerEvent e(self.reflexView, self.hoverRecognizer, touches, event);
+		Reflex::NativePointerEvent e(*win, self.hoverRecognizer, touches, event);
 
 		int count = (int) e.size();
 		Window_call_pointer_event(win, &e);
@@ -516,7 +516,7 @@ ReflexViewController_get_show_fun ()
 		Reflex::Window* win = self.window;
 		if (!win) return;
 
-		Reflex::NativePointerEvent e(self.reflexView, self.hoverRecognizer, touches, event);
+		Reflex::NativePointerEvent e(*win, self.hoverRecognizer, touches, event);
 
 		int count = (int) e.size();
 		Window_call_pointer_event(win, &e);
@@ -543,7 +543,7 @@ ReflexViewController_get_show_fun ()
 		Reflex::Window* win = self.window;
 		if (!win) return;
 
-		Reflex::NativePointerEvent e(self.reflexView, self.hoverRecognizer, touches, event);
+		Reflex::NativePointerEvent e(*win, self.hoverRecognizer, touches, event);
 		Window_call_pointer_event(win, &e);
 	}
 
@@ -584,7 +584,7 @@ ReflexViewController_get_show_fun ()
 				return;
 		}
 
-		Reflex::NativePointerEvent e(self.reflexView, recognizer, action, pen);
+		Reflex::NativePointerEvent e(*win, recognizer, action, pen);
 		if (e.size() > 0)
 			Window_call_pointer_event(win, &e);
 	}
@@ -605,13 +605,13 @@ ReflexViewController_get_show_fun ()
 		// The pan recognizer's locationInView drifts with the synthetic scroll
 		// touch, so use the hover recognizer's location — it tracks the actual
 		// cursor and exposes the last known position regardless of its state.
-		CGPoint pos = [self.hoverRecognizer locationInView: self.reflexView];
+		CGPoint pos = [self.hoverRecognizer locationInView: nil];
 
-		Reflex::NativeWheelEvent e(recognizer, self.reflexView, pos);
+		Reflex::NativeWheelEvent e(*win, recognizer, pos);
 		Window_call_wheel_event(win, &e);
 
 		// reset translation so subsequent deltas are incremental
-		[recognizer setTranslation: CGPointZero inView: self.reflexView];
+		[recognizer setTranslation: CGPointZero inView: nil];
 	}
 
 	- (BOOL) gestureRecognizer: (UIGestureRecognizer*) recognizer

@@ -17,6 +17,8 @@ namespace Reflex
 
 	void Window_update (Window* win);
 
+	Point Window_from_native_coord (const Window& win, coord x, coord y);
+
 
 }// Reflex
 

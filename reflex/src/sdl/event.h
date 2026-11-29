@@ -12,6 +12,9 @@ namespace Reflex
 {
 
 
+	class Window;
+
+
 	class NativeKeyEvent : public KeyEvent
 	{
 
@@ -40,18 +43,18 @@ namespace Reflex
 		public:
 
 			NativePointerEvent (
-				SDL_Window* window, const SDL_MouseButtonEvent& event,
+				const Window& window, const SDL_MouseButtonEvent& event,
 				Pointer::Action action);
 
 			NativePointerEvent (
-				SDL_Window* window, const SDL_MouseMotionEvent& event);
+				const Window& window, const SDL_MouseMotionEvent& event);
 
 			NativePointerEvent (
-				SDL_Window* window, const SDL_TouchFingerEvent& event,
+				const Window& window, const SDL_TouchFingerEvent& event,
 				Pointer::Action action);
 
 			NativePointerEvent (
-				SDL_Window* window, Pointer::Action action);
+				const Window& window, Pointer::Action action);
 
 	};// NativePointerEvent
 
@@ -62,7 +65,7 @@ namespace Reflex
 		public:
 
 			NativeWheelEvent (
-				const SDL_MouseWheelEvent& event, SDL_Window* window);
+				const Window& window, const SDL_MouseWheelEvent& event);
 
 	};// NativeWheelEvent
 
