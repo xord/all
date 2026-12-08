@@ -5,7 +5,7 @@ name: Test
 # follow the tests of a release
 on:
   push:
-    branches: [main]
+    branches: [main, master]
     paths: [VERSION]
   workflow_dispatch:
 
