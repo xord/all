@@ -226,6 +226,32 @@ class TestMenu < Test::Unit::TestCase
     assert_equal 'Open', root.first.first.label
   end
 
+  def test_add_to_submenu_in_parent()
+    root = menu
+    sub  = root.add menu(:Sub)
+    sub.add menu(:A)
+    assert_equal %w[A], root.first.map(&:label)
+  end
+
+  def test_refill_emptied_submenu()
+    root = menu
+    sub  = root.add menu(:Sub)
+    sub.add menu(:A)
+    sub.clear_children
+    sub.check
+    sub.add menu(:B)
+    assert_equal %w[B], root.first.map(&:label)
+  end
+
+  def test_move_submenu()
+    a, b = menu, menu
+    sub  = a.add menu(:Sub)
+    sub.add menu(:A)
+    a.remove sub
+    b.add sub
+    assert_equal %w[A], b.first.map(&:label)
+  end
+
   def test_event_hooks()
     m     = menu
     fired = []

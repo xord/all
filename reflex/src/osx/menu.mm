@@ -82,7 +82,11 @@ namespace Reflex
 
 		NSMenu* nssubmenu  = nil;
 
+		NSImage* nsimage   = nil;
+
 		SEL native_action  = NULL;
+
+		Image prev_image;
 
 		MenuData ()
 		{
@@ -94,6 +98,20 @@ namespace Reflex
 		{
 			[nsitem release];
 			[nssubmenu release];
+			[nsimage release];
+		}
+
+		NSImage* get_nsimage ()
+		{
+			if (image.self != prev_image.self)
+			{
+				[nsimage release];
+				nsimage = image
+					?	[Rays::Bitmap_get_nsimage(image.bitmap(), &image) retain]
+					:	nil;
+				prev_image = image;
+			}
+			return nsimage;
 		}
 
 		NSMenu* get_nssubmenu (Menu* menu)
@@ -313,9 +331,7 @@ namespace Reflex
 		[self.nsitem setState: menu->is_checked() ? NSControlStateValueOn : NSControlStateValueOff];
 		[self.nsitem setKeyEquivalent: get_keyequivalent_string(menu->shortcut_key())];
 		[self.nsitem setKeyEquivalentModifierMask: modifiers2mask(menu->shortcut_modifiers())];
-		[self.nsitem setImage: menu->image()
-			?	Rays::Bitmap_get_nsimage(menu->image().bitmap(), &menu->image())
-			:	nil];
+		[self.nsitem setImage: self.get_nsimage()];
 		[self.nsitem setSubmenu: menu->empty() ? nil : self.nssubmenu];
 	}
 
@@ -364,7 +380,9 @@ namespace Reflex
 		auto& c = get_data(child);
 
 		[p.get_nssubmenu(parent) insertItem: c.nsitem atIndex: index];
+
 		Menu_update(child);
+		Menu_update(parent);
 	}
 
 	void
@@ -375,6 +393,8 @@ namespace Reflex
 
 		if (p.nssubmenu && c.nsitem.menu == p.nssubmenu)
 			[p.nssubmenu removeItem: c.nsitem];
+
+		Menu_update(parent);
 	}
 
 	NSMenu*
