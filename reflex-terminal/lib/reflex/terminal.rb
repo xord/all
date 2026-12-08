@@ -35,15 +35,18 @@ module Reflex
     # Follows the Kernel#spawn convention: a leading hash sets environment
     # variables (a nil value removes one), a single string runs via the
     # shell (so quoting and pipes work), and multiple arguments exec
-    # directly. Unlike Kernel#spawn, unsetenv_others is not supported.
+    # directly. Of the options of Kernel#spawn, only chdir is supported.
+    #
+    # @param [String] chdir the directory the child starts in, the current
+    #   one of this process if nil
     #
     # @return [self] self
     #
-    def spawn(*args)
+    def spawn(*args, chdir: nil)
       envs = args.first.is_a?(Hash) ? args.shift : {}
       args = args.compact
       args = shell_command(args.first) if args.size == 1
-      spawn! args, envs
+      spawn! args, chdir&.to_s, envs
     end
 
     const_symbol_accessor :option_as_alt, **{

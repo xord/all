@@ -171,7 +171,9 @@ namespace Reflex
 
 			String read_pending_input ();
 
-			void spawn (const StringList& args = {}, const EnvMap& envs = {});
+			void spawn (
+				const StringList& args = {}, const char* dir = NULL,
+				const EnvMap& envs = {});
 
 			void close ();
 

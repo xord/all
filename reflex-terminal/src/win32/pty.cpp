@@ -123,6 +123,27 @@ namespace Reflex
 		return block.to_wstr();
 	}
 
+	static bool
+	is_dir (const std::wstring& path)
+	{
+		DWORD attrs = GetFileAttributesW(path.c_str());
+		if (attrs == INVALID_FILE_ATTRIBUTES) return false;
+		return (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0;
+	}
+
+	static bool
+	can_enter (const std::wstring& dir)
+	{
+		HANDLE handle = CreateFileW(
+			dir.c_str(), FILE_TRAVERSE,
+			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+			NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+		if (handle == INVALID_HANDLE_VALUE) return false;
+
+		CloseHandle(handle);
+		return true;
+	}
+
 
 	PTY::PTY ()
 	{
@@ -135,7 +156,7 @@ namespace Reflex
 
 	void
 	PTY::spawn (
-		const StringList& args, const Terminal::EnvMap& envs,
+		const StringList& args, const char* dir, const Terminal::EnvMap& envs,
 		int columns, int rows, int cell_width, int cell_height,
 		bool login)
 	{
@@ -146,6 +167,12 @@ namespace Reflex
 			argument_error(__FILE__, __LINE__, "args is empty");
 		if (is_open())
 			invalid_state_error(__FILE__, __LINE__, "already spawned");
+
+		std::wstring wdir = dir ? String(dir).to_wstr() : std::wstring();
+		if (dir && !is_dir(wdir))
+			argument_error(__FILE__, __LINE__, "no such directory: '%s'", dir);
+		if (dir && !can_enter(wdir))
+			argument_error(__FILE__, __LINE__, "permission denied: '%s'", dir);
 
 		// the pseudo console owns the far end of each pipe
 		HANDLE child_input = NULL, child_output = NULL;
@@ -218,11 +245,9 @@ namespace Reflex
 		PROCESS_INFORMATION process = {};
 		BOOL ok                     = CreateProcessW(
 			NULL, &command[0], NULL, NULL, FALSE,
-			EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT, &block[0], NULL,
-			&startup.StartupInfo, &process);
-
+			EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT, &block[0],
+			dir ? wdir.c_str() : NULL, &startup.StartupInfo, &process);
 		DeleteProcThreadAttributeList(startup.lpAttributeList);
-
 		if (!ok)
 		{
 			close();

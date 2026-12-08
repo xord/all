@@ -96,7 +96,7 @@ RUCY_DEF0(read_pending_input)
 RUCY_END
 
 static
-RUCY_DEF2(spawn, args, envs)
+RUCY_DEF3(spawn, args, dir, envs)
 {
 	CHECK;
 
@@ -116,7 +116,7 @@ RUCY_DEF2(spawn, args, envs)
 			map[name.c_str()] = std::nullopt;// nil removes the variable
 	}
 
-	THIS->spawn(list, map);
+	THIS->spawn(list, dir ? dir.c_str() : NULL, map);
 	return self;
 }
 RUCY_END

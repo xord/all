@@ -6,6 +6,8 @@ require 'xot/test'
 require 'reflex'
 require 'reflex-terminal'
 
+require 'pathname'
+require 'tmpdir'
 require 'test/unit'
 
 include Xot::Test

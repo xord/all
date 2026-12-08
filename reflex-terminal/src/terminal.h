@@ -25,7 +25,7 @@ namespace Reflex
 			~PTY ();
 
 			void spawn (
-				const StringList& args, const Terminal::EnvMap& envs,
+				const StringList& args, const char* dir, const Terminal::EnvMap& envs,
 				int columns, int rows, int cell_width, int cell_height,
 				bool login = false);
 

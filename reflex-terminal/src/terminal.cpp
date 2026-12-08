@@ -970,7 +970,7 @@ namespace Reflex
 	}
 
 	void
-	Terminal::spawn (const StringList& args, const EnvMap& envs)
+	Terminal::spawn (const StringList& args, const char* dir, const EnvMap& envs)
 	{
 		if (!*this)
 			invalid_state_error(__FILE__, __LINE__);
@@ -994,7 +994,7 @@ namespace Reflex
 		}
 
 		self->pty.spawn(
-			list, envs,
+			list, dir, envs,
 			self->columns, self->rows, self->cell_width, self->cell_height,
 			login_shell);
 	}

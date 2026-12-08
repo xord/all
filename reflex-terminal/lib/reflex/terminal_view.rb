@@ -29,15 +29,16 @@ module Reflex
       *args,
       terminal:  nil, # attach this instead of spawning one
       command:   nil, # passed to Terminal#spawn ($SHELL if nil)
+      chdir:     nil, # the directory the child starts in
       envs:      {},  # child's env, a nil value removes one
       font:      nil, # a Font, a font name, or [name, size]
       font_size: DEFAULT_FONT_SIZE,
       **kwargs, &block)
 
-      @terminal, @command, @envs, @font_size   = terminal, command, envs, font_size
-      @scroll_rows, @cursor_blink, @prev_bells = 0, true, (terminal&.bells || 0)
-      @renderer                                = ReflexTerminal::Renderer.new
-      self.font                                = font || DEFAULT_FONT_NAME
+      @terminal, @command, @chdir, @envs, @font_size = terminal, command, chdir, envs, font_size
+      @scroll_rows, @cursor_blink, @prev_bells       = 0, true, (terminal&.bells || 0)
+      @renderer                                      = ReflexTerminal::Renderer.new
+      self.font                                      = font || DEFAULT_FONT_NAME
       super(*args, **kwargs, &block)
     end
 
@@ -76,10 +77,7 @@ module Reflex
     end
 
     def on_attach(e)
-      unless @terminal
-        @terminal = Terminal.new
-        @terminal.spawn(@envs, *[@command].compact)
-      end
+      @terminal ||= Terminal.new.spawn(@envs, *[@command].compact, chdir: @chdir)
       resize_terminal
     end
 

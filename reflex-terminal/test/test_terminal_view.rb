@@ -57,6 +57,33 @@ class TestTerminalView < Test::Unit::TestCase
     assert_equal font.width('i'), font.width('W')
   end
 
+  def test_on_attach_with_chdir()
+    Dir.mktmpdir do |dir|
+      v = view command: (win32? ? 'cd' : 'pwd'), chdir: dir
+      v.on_attach nil
+      t = v.terminal
+
+      text = -> {t.viewport_lines.join}
+      wait = -> &condition do
+        deadline = Time.now + 5
+        until condition.call || Time.now > deadline
+          t.update
+          sleep 0.01
+        end
+      end
+
+      wait.call {text.call.include? File.basename(dir)}
+      assert_include text.call, File.basename(dir)
+
+      # a child still in the directory keeps windows from deleting it
+      wait.call {not t.alive?}
+    end
+
+    v = view chdir: '/no/such/directory'
+    assert_raise(ArgumentError) {v.on_attach nil}
+    assert_nil v.terminal
+  end
+
   def glyph_count(view)
     view.instance_variable_get(:@renderer).glyph_count
   end

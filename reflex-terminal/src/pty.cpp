@@ -15,6 +15,7 @@
 	#include <pty.h>
 #endif
 #include <sys/ioctl.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <vector>
 #include <reflex/exception.h>
@@ -43,6 +44,14 @@ namespace Reflex
 		return size;
 	}
 
+	static bool
+	is_dir (const char* path)
+	{
+		struct stat st;
+		if (stat(path, &st) != 0) return false;
+		return S_ISDIR(st.st_mode);
+	}
+
 
 	PTY::PTY ()
 	{
@@ -55,7 +64,7 @@ namespace Reflex
 
 	void
 	PTY::spawn (
-		const StringList& args, const Terminal::EnvMap& envs,
+		const StringList& args, const char* dir, const Terminal::EnvMap& envs,
 		int columns, int rows, int cell_width, int cell_height,
 		bool login)
 	{
@@ -63,6 +72,11 @@ namespace Reflex
 			argument_error(__FILE__, __LINE__, "args is empty");
 		if (is_open())
 			invalid_state_error(__FILE__, __LINE__, "already spawned");
+
+		if (dir && !is_dir(dir))
+			argument_error(__FILE__, __LINE__, "no such directory: '%s'", dir);
+		if (dir && access(dir, X_OK) != 0)
+			argument_error(__FILE__, __LINE__, "permission denied: '%s'", dir);
 
 		String argv0 = args[0];
 		if (login)
@@ -101,6 +115,9 @@ namespace Reflex
 				else
 					unsetenv(it.first.c_str());
 			}
+
+			if (dir && chdir(dir) != 0)
+				_exit(127);
 
 			// exec the real path; argv[0] may be the login shell name
 			execvp(args[0].c_str(), (char* const*) argv.data());

@@ -61,6 +61,16 @@ class TestTerminal < Test::Unit::TestCase
     end
   end
 
+  def terminal_and_tmpdir(*args)
+    Dir.mktmpdir do |dir|
+      t = terminal(*args)
+      yield t, dir
+    ensure
+      # a child still in the directory keeps windows from deleting it
+      wait_for(t) {not t.alive?} if t
+    end
+  end
+
   def test_initialize()
     t = terminal 80, 24
     assert_equal 80, t.columns
@@ -574,7 +584,7 @@ class TestTerminal < Test::Unit::TestCase
 
   def test_spawn_with_env_only()
     t = terminal 60, 6
-    t.spawn MY_APP: 'yes'
+    t.spawn({MY_APP: 'yes'})
     wait_for(t) {t.alive?}
     assert_true t.alive?
   end
@@ -589,6 +599,69 @@ class TestTerminal < Test::Unit::TestCase
     t.spawn command
     wait_for(t) {text(t).include? expected}
     assert_include text(t), expected
+  end
+
+  def test_spawn_with_chdir()
+    script = 'print "[#{File.basename Dir.pwd}]"'
+
+    terminal_and_tmpdir 60, 6 do |t, dir|
+      t.spawn(*ruby(script), chdir: dir)
+      wait_for(t) {text(t).include? ']'}
+      assert_include text(t), "[#{File.basename dir}]"
+    end
+
+    terminal_and_tmpdir 60, 6 do |t, dir|
+      t.spawn(*ruby(script), chdir: Pathname(dir))
+      wait_for(t) {text(t).include? ']'}
+      assert_include text(t), "[#{File.basename dir}]"
+    end
+
+    t = terminal 60, 6
+    t.spawn(*ruby(script))
+    wait_for(t) {text(t).include? ']'}
+    assert_include text(t), "[#{File.basename Dir.pwd}]"
+  end
+
+  def test_spawn_with_chdir_not_a_directory()
+    terminal_and_tmpdir 40, 6 do |t, dir|
+      assert_raise(ArgumentError) {t.spawn(*ruby('sleep'), chdir: File.join(dir, 'none'))}
+      assert_false t.alive?
+
+      assert_raise(ArgumentError) {t.spawn(*ruby('sleep'), chdir: __FILE__)}
+      assert_false t.alive?
+
+      t.spawn(*ruby('print "spawned"'), chdir: dir)
+      wait_for(t) {text(t).include? 'spawned'}
+      assert_include text(t), 'spawned'
+    end
+  end
+
+  def test_spawn_with_chdir_not_permitted()
+    terminal_and_tmpdir 40, 6 do |t, dir|
+      File.chmod 0, dir
+      assert_raise(ArgumentError) {t.spawn(*ruby('sleep'), chdir: dir)}
+      assert_false t.alive?
+    ensure
+      File.chmod 0700, dir
+    end
+  end unless win32? || Process.uid == 0# root goes anywhere
+
+  def test_spawn_with_env_and_chdir()
+    terminal_and_tmpdir 60, 6 do |t, dir|
+      t.spawn(
+        {MY_APP: 'yes'},
+        *ruby('print "[#{ENV["MY_APP"]}|#{File.basename Dir.pwd}]"'),
+        chdir: dir)
+      wait_for(t) {text(t).include? ']'}
+      assert_include text(t), "[yes|#{File.basename dir}]"
+    end
+  end
+
+  def test_spawn_with_unknown_keyword()
+    t = terminal 40, 6
+    assert_raise(ArgumentError) {t.spawn MY_APP: 'yes'}
+    assert_raise(ArgumentError) {t.spawn(*ruby('sleep'), unsetenv_others: true)}
+    assert_false t.alive?
   end
 
   def test_write_pointer()
