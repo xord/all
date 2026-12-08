@@ -23,6 +23,58 @@ namespace Reflex
 		return id++;
 	}
 
+
+	struct MenuData : public Menu::Data
+	{
+
+		UINT id        = next_menu_id();
+
+		HMENU hparent  = NULL;
+
+		HMENU hsubmenu = NULL;
+
+		bool menubar   = false;
+
+		bool modified  = false;
+
+		Image prev_image;
+
+		std::shared_ptr<HBITMAP__> hbitmap;
+
+		virtual ~MenuData ()
+		{
+			cleanup();
+		}
+
+		void cleanup ();
+
+		HMENU get_hsubmenu (Menu* menu, bool menubar = false);
+
+		HBITMAP get_hbitmap ()
+		{
+			if (image.self != prev_image.self)
+			{
+				prev_image = image;
+				if (image)
+					hbitmap.reset(Rays::Bitmap_get_hbitmap(image.bitmap()), DeleteObject);
+				else
+					hbitmap.reset();
+			}
+			return hbitmap.get();
+		}
+
+	};// MenuData
+
+
+	static MenuData&
+	get_data (Menu* menu)
+	{
+		if (!menu)
+			argument_error(__FILE__, __LINE__);
+
+		return (MenuData&) *menu->self;
+	}
+
 	static HMENU
 	create_hmenu (Menu* menu, bool menubar)
 	{
@@ -48,56 +100,6 @@ namespace Reflex
 			RemoveMenu(hmenu, 0, MF_BYPOSITION);
 
 		DestroyMenu(hmenu);
-	}
-
-
-	struct MenuData : public Menu::Data
-	{
-
-		UINT id        = next_menu_id();
-
-		HMENU hparent  = NULL;
-
-		HMENU hsubmenu = NULL;
-
-		bool menubar   = false;
-
-		bool modified  = false;
-
-		Image image;
-
-		std::shared_ptr<HBITMAP__> hbitmap;
-
-		virtual ~MenuData ()
-		{
-			destroy_hmenu(hsubmenu);
-		}
-
-		HMENU get_hsubmenu (Menu* menu, bool menubar = false);
-
-		HBITMAP get_hbitmap (const Image& image)
-		{
-			if (image != this->image)
-			{
-				this->image = image;
-				if (image)
-					hbitmap.reset(Rays::Bitmap_get_hbitmap(image.bitmap()), DeleteObject);
-				else
-					hbitmap.reset();
-			}
-			return hbitmap.get();
-		}
-
-	};// MenuData
-
-
-	static MenuData&
-	get_data (Menu* menu)
-	{
-		if (!menu)
-			argument_error(__FILE__, __LINE__);
-
-		return (MenuData&) *menu->self;
 	}
 
 	static Menu*
@@ -139,22 +141,48 @@ namespace Reflex
 		return (Menu*) mi.dwMenuData;
 	}
 
-	static void
-	insert_item (HMENU hparent, Menu* item, int index)
+	static int
+	get_item_index (HMENU hparent, const Menu* item)
 	{
-		MenuData& self = get_data(item);
+		for (int i = 0, count = GetMenuItemCount(hparent); i < count; ++i)
+		{
+			if (get_item_owner(hparent, (uint) i) == item)
+				return i;
+		}
+		return -1;
+	}
 
+	static HMENU
+	get_item_hsubmenu (HMENU hparent, int index)
+	{
+		MENUITEMINFOW mii = {sizeof(mii)};
+		mii.fMask         = MIIM_SUBMENU;
+		if (!GetMenuItemInfoW(hparent, (UINT) index, TRUE, &mii))
+			return NULL;
+
+		return mii.hSubMenu;
+	}
+
+	static void
+	insert_blank_item (HMENU hparent, Menu* item, int index)
+	{
 		MENUITEMINFOW mii = {sizeof(mii)};
 		mii.fMask         = MIIM_ID | MIIM_DATA | MIIM_FTYPE | MIIM_STRING;
 		mii.fType         = MFT_STRING;
-		mii.wID           = self.id;
+		mii.wID           = get_data(item).id;
 		mii.dwItemData    = (ULONG_PTR) item;
 		mii.dwTypeData    = (LPWSTR) L"";
 
 		if (!InsertMenuItemW(hparent, (UINT) index, TRUE, &mii))
 			system_error(__FILE__, __LINE__);
+	}
 
-		self.hparent = hparent;
+	static void
+	insert_item (HMENU hparent, Menu* item, int index)
+	{
+		insert_blank_item(hparent, item, index);
+
+		get_data(item).hparent = hparent;
 
 		Menu_update(item);
 	}
@@ -222,14 +250,30 @@ namespace Reflex
 
 		if (!self.hparent) return;
 
+		int index = get_item_index(self.hparent, menu);
+		if (index < 0) return;
+
+		bool separator = menu->is_separator();
+		HMENU hsubmenu = separator || menu->empty() ? NULL : self.hsubmenu;
+
+		// RemoveMenu() leaves the submenu alive, which setting
+		// another or none to the item may not
+		HMENU item_hsubmenu = get_item_hsubmenu(self.hparent, index);
+		if (item_hsubmenu && item_hsubmenu != hsubmenu)
+		{
+			RemoveMenu(self.hparent, (UINT) index, MF_BYPOSITION);
+			insert_blank_item(self.hparent, menu, index);
+		}
+
 		MENUITEMINFOW mii = {sizeof(mii)};
 		mii.fMask         =
 			MIIM_ID | MIIM_DATA | MIIM_FTYPE | MIIM_STATE | MIIM_BITMAP | MIIM_SUBMENU;
 		mii.wID           = self.id;
 		mii.dwItemData    = (ULONG_PTR) menu;
+		mii.hSubMenu      = hsubmenu;
 
 		std::wstring label;
-		if (menu->is_separator())
+		if (separator)
 			mii.fType = MFT_SEPARATOR;
 		else
 		{
@@ -241,11 +285,10 @@ namespace Reflex
 			mii.fState     =
 				(menu->is_enabled() ? MFS_ENABLED : MFS_GRAYED) |
 				(menu->is_checked() ? MFS_CHECKED : MFS_UNCHECKED);
-			mii.hbmpItem   = self.get_hbitmap(menu->image());
-			mii.hSubMenu   = menu->empty() ? NULL : self.hsubmenu;
+			mii.hbmpItem   = self.get_hbitmap();
 		}
 
-		SetMenuItemInfoW(self.hparent, self.id, FALSE, &mii);
+		SetMenuItemInfoW(self.hparent, (UINT) index, TRUE, &mii);
 
 		set_modified(menu);
 	}
@@ -295,6 +338,8 @@ namespace Reflex
 			invalid_state_error(__FILE__, __LINE__);
 
 		insert_item(get_data(parent).get_hsubmenu(parent), child, index);
+
+		Menu_update(parent);
 	}
 
 	void
@@ -308,8 +353,11 @@ namespace Reflex
 		if (c.hparent != p.hsubmenu)
 			invalid_state_error(__FILE__, __LINE__);
 
-		RemoveMenu(p.hsubmenu, c.id, MF_BYCOMMAND);
+		int index = get_item_index(p.hsubmenu, child);
+		if (index >= 0) RemoveMenu(p.hsubmenu, (UINT) index, MF_BYPOSITION);
 		c.hparent = NULL;
+
+		Menu_update(parent);
 
 		set_modified(parent);
 	}
@@ -464,6 +512,22 @@ namespace Reflex
 	}
 
 
+	void
+	MenuData::cleanup ()
+	{
+		// an item may be kept longer than its menu
+		if (pchildren)
+		{
+			for (auto& child : *pchildren)
+			{
+				if (child)
+					get_data(child).hparent = NULL;
+			}
+		}
+
+		destroy_hmenu(hsubmenu);
+	}
+
 	HMENU
 	MenuData::get_hsubmenu (Menu* menu, bool menubar)
 	{
@@ -481,6 +545,8 @@ namespace Reflex
 			int index = 0;
 			for (auto it = menu->begin(); it != menu->end(); ++it, ++index)
 				insert_item(hsubmenu, it->get(), index);
+
+			Menu_update(menu);// before the old one is destroyed
 			destroy_hmenu(old);
 		}
 		return hsubmenu;
