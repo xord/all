@@ -69,6 +69,12 @@ class TestPackagerLibrary < Test::Unit::TestCase
       # leaving out the ones collected already
       libs = RP::Library.collect File.join(root, 'fakeapp'), known: libs.first(1)
       assert_equal %w[fakenative fakeapp], libs.map(&:name)
+
+      # by a symlink to the one collected already, as the monorepo on CI
+      File.symlink File.join(root, 'fakebase'), File.join(root, 'linkedbase')
+      known = [RP::Library.new('fakebase', File.join(root, 'linkedbase'))]
+      libs  = RP::Library.collect File.join(root, 'fakeapp'), known: known
+      assert_equal %w[fakenative fakeapp], libs.map(&:name)
     end
   end
 

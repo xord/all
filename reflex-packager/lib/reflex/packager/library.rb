@@ -41,17 +41,22 @@ module Reflex
       # RUBYLIB points to the ones of a repository being worked on, and then in
       # the installed gems.
       #
+      # A gem is told by its real path, for the one by a symlink on the load
+      # path, as the monorepo is linked on CI, to be the same as the one
+      # __dir__ of its extension.rb gives.
+      #
       # @param [Array<String>]  roots the directories of the gems
       # @param [Array<Library>] known the libraries collected already
       #
       # @return [Array<Library>] libraries
       #
       def self.collect(*roots, known: [])
-        libraries, visited, sources = [], known.to_h {[_1.root, true]}, source_roots
-        visit = -> (root, spec) do
-          name = library_name root
-          next if !name || visited[root]
-          visited[root] = true
+        libraries, sources = [], source_roots
+        visited            = known.to_h {[File.realpath(_1.root), true]}
+        visit              = -> (root, spec) do
+          name, real = library_name(root), File.realpath(root)
+          next if !name || visited[real]
+          visited[real] = true
           spec.runtime_dependencies.each {|dep| find_gem(dep, sources)&.then {visit.call(*_1)}}
           libraries << new(name, root)
         end
