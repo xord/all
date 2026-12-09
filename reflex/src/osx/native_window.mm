@@ -58,6 +58,7 @@ move_to_main_screen_origin (NativeWindow* window)
 		OpenGLView* view;
 		NSTimer* timer;
 		int update_count;
+		BOOL fullscreen;
 		int repeating_key_code;
 		int repeating_key_count;
 	}
@@ -76,6 +77,7 @@ move_to_main_screen_origin (NativeWindow* window)
 		view                = nil;
 		timer               = nil;
 		update_count        = 0;
+		fullscreen          = NO;
 		repeating_key_code  = -1;
 		repeating_key_count = 0;
 
@@ -238,9 +240,9 @@ move_to_main_screen_origin (NativeWindow* window)
 		[self invalidateShadow];
 	}
 
-	- (BOOL) hasFullScreenFlag
+	- (BOOL) isFullScreen
 	{
-		return self.styleMask & NSWindowStyleMaskFullScreen;
+		return fullscreen;
 	}
 
 	- (void) update: (NSTimer*) t
@@ -345,30 +347,31 @@ move_to_main_screen_origin (NativeWindow* window)
 
 	- (void) windowWillEnterFullScreen: (NSNotification*) notification
 	{
-		[self updateFullScreenFlag];
+		[self updateFullScreen: YES];
 	}
 
-	- (void) windowDidEnterFullScreen: (NSNotification*) notification
+	- (void) windowDidFailToEnterFullScreen: (NSWindow*) window
 	{
-		[self updateFullScreenFlag];
+		[self updateFullScreen: NO];
 	}
 
 	- (void) windowWillExitFullScreen: (NSNotification*) notification
 	{
-		[self updateFullScreenFlag];
+		[self updateFullScreen: NO];
 	}
 
-	- (void) windowDidExitFullScreen: (NSNotification*) notification
+	- (void) windowDidFailToExitFullScreen: (NSWindow*) window
 	{
-		[self updateFullScreenFlag];
+		[self updateFullScreen: YES];
 	}
 
-	- (void) updateFullScreenFlag
+	- (void) updateFullScreen: (BOOL) state
 	{
+		fullscreen = state;
+
 		Reflex::Window* win = self.window;
 		if (!win) return;
 
-		bool fullscreen = self.hasFullScreenFlag;
 		if (fullscreen == win->has_flag(Reflex::Window::FLAG_FULLSCREEN))
 			return;
 

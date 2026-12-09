@@ -12,7 +12,7 @@
 
 	- (void) setBackgroundTransparent: (BOOL) transparent;
 
-	- (BOOL) hasFullScreenFlag;
+	- (BOOL) isFullScreen;
 
 	- (void) draw;
 

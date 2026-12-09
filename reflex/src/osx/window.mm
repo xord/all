@@ -226,7 +226,7 @@ namespace Reflex
 
 		[native setBackgroundTransparent: Xot::has_flag(flags, Window::FLAG_TRANSPARENT)];
 
-		if (native.hasFullScreenFlag != Xot::has_flag(flags, Window::FLAG_FULLSCREEN))
+		if (native.isFullScreen != Xot::has_flag(flags, Window::FLAG_FULLSCREEN))
 			[native toggleFullScreen: native];
 
 		if (Xot::has_flag(flags, Window::FLAG_ALWAYS_ON_TOP))
