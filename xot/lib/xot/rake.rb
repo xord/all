@@ -38,7 +38,7 @@ module Xot
       swift_headers = srcs.select {_1.end_with? '.swift'}.to_h {[_1, _1 + '.h']}
 
       alias_task :erb   => 'lib:erb'
-      alias_task :lib   => out
+      alias_task :lib   => (get_env_bool(:XORD_NOBUILD) ? [] : out)
       alias_task :clean => 'lib:clean'
 
       namespace :lib do
@@ -115,11 +115,12 @@ module Xot
       outname = "#{dlname}.#{dlext}"
       extout  = File.join ext_dir, outname
       libout  = File.join lib_dir, outname
+      out     = liboutput ? libout : extout
 
       srcs = FileList["#{ext_dir}/**/*.cpp"]
       libs = extensions.map {|x| "#{x.lib_dir}/lib#{x.name(true)}.a"}
 
-      alias_task :ext     => (liboutput ? libout : extout)
+      alias_task :ext     => (get_env_bool(:XORD_NOBUILD) ? [] : out)
       alias_task :clean   => 'ext:clean'
       alias_task :clobber => 'ext:clobber'
 
@@ -355,9 +356,9 @@ module Xot
               end
 
               after_clone.call       if after_clone
-              build_after_clone.call if build_after_clone
+              build_after_clone.call if build_after_clone && !get_env_bool(:XORD_NOBUILD)
             end
-            unless get_env_bool :XORD_VENDOR_NOBUILD
+            if !get_env_bool(:XORD_NOBUILD) && !get_env_bool(:XORD_VENDOR_NOBUILD)
               vendor_srcs_map(*srcdirs).each do |src, obj|
                 rake_puts "compiling #{src}"
                 if File.extname(src) == '.c'
