@@ -355,7 +355,7 @@ module Xot
 
               after_clone.call if after_clone
             end
-            unless get_env :VENDOR_NOCOMPILE, false
+            unless get_env_bool :XORD_VENDOR_NOBUILD
               vendor_srcs_map(*srcdirs).each do |src, obj|
                 rake_puts "compiling #{src}"
                 if File.extname(src) == '.c'

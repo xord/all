@@ -16,7 +16,7 @@ task :clobber do
 end
 
 task :setup do
-  sh %( VENDOR_NOCOMPILE=1 rake vendor erb )
+  sh %( VENDOR_NOCOMPILE=1 XORD_VENDOR_NOBUILD=1 rake vendor erb )
 end
 
 repos.each do |repo, ver|
@@ -32,6 +32,6 @@ repos.each do |repo, ver|
 
   file rakefile do
     sh %( git clone #{opts.join ' '} #{github}/#{repo} )
-    sh %( cd #{repo} && VENDOR_NOCOMPILE=1 rake vendor erb )
+    sh %( cd #{repo} && VENDOR_NOCOMPILE=1 XORD_VENDOR_NOBUILD=1 rake vendor erb )
   end
 end
