@@ -124,8 +124,7 @@ jobs:
         uses: xord/xot/.github/actions/setup-monorepo@master
         with:
           ref:       ${{ needs.prepare.outputs.monorepo-commit }}
-          libraries: xot rucy rays reflex reflex-packager
-            ${{ !env.PACKAGER_TASKS_ONLY && inputs.libraries || '' }}
+          libraries: xot rucy rays reflex reflex-packager ${{ inputs.libraries }}
 
       - &setup-gems
         name: setup gems
@@ -133,7 +132,7 @@ jobs:
           # not for all-ref, as the Gemfile takes the gems of the monorepo then
           BUNDLE_FROZEN: ${{ hashFiles('Gemfile.lock') != '' && !inputs.all-ref }}
         run: |
-          [ "$PACKAGER_TASKS_ONLY" != true ] || bundle config set --local only development
+          [ "$XORD_NOBUILD" != 1 ] || bundle config set --local only development
           bundle install
 
       - &package
@@ -242,20 +241,12 @@ jobs:
     if: needs.prepare.outputs.notarize == 'true'
     runs-on: ubuntu-latest # cheaper than macos
 
-    env: &packager-tasks-only
-      PACKAGER_TASKS_ONLY: true
+    env: &nobuild
+      XORD_NOBUILD: 1
 
     steps:
       - *checkout
       - *setup-ruby
-
-      - &setup-packages-for-tasks
-        name: setup packages for the packager tasks
-        # the ones of install_packages of rays and reflex, which the packager depends on
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y -qq libglew-dev libsdl2-dev libsdl2-ttf-dev
-
       - *setup-monorepo
       - *setup-gems
 
@@ -269,7 +260,7 @@ jobs:
     needs: [prepare, macos-package, macos-wait]
     runs-on: macos-latest
 
-    env: *packager-tasks-only
+    env: *nobuild
 
     steps:
       - *checkout
@@ -304,12 +295,11 @@ jobs:
     if: inputs.macos-appstore && github.ref_type == 'tag'
     runs-on: ubuntu-latest # cheaper than macos
 
-    env: *packager-tasks-only
+    env: *nobuild
 
     steps:
       - *checkout
       - *setup-ruby
-      - *setup-packages-for-tasks
       - *setup-monorepo
       - *setup-gems
 

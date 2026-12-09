@@ -25,10 +25,11 @@ runs:
         commit=${commit:-$REF}
         dir=$(ruby -rxot/rake -e 'puts File.expand_path MONOREPO_DIR')
         prefix=$(ruby -e 'puts RbConfig::CONFIG["prefix"]')
-        echo "commit=$commit"                           >> "$GITHUB_OUTPUT"
-        echo "dir=$dir"                                 >> "$GITHUB_OUTPUT"
-        echo "cache-key=monorepo-$commit-$LIBS-$prefix" >> "$GITHUB_OUTPUT"
-        echo "MONOREPO_COMMIT=$commit"                  >> "$GITHUB_ENV"
+        nobuild=$([ "$XORD_NOBUILD" != 1 ] || echo -nobuild)
+        echo "commit=$commit"                                   >> "$GITHUB_OUTPUT"
+        echo "dir=$dir"                                         >> "$GITHUB_OUTPUT"
+        echo "cache-key=monorepo-$commit-$LIBS-$prefix$nobuild" >> "$GITHUB_OUTPUT"
+        echo "MONOREPO_COMMIT=$commit"                          >> "$GITHUB_ENV"
 
     - name: cache monorepo
       uses: actions/cache@v4
