@@ -314,6 +314,12 @@ namespace Reflex
 		return ret ? color.alpha : 0;
 	}
 
+	static bool
+	use_draw_cache (const Window::Data& self)
+	{
+		return is_pointer_through_by_alpha(self);
+	}
+
 	static void
 	apply_pointer_through (Window* window)
 	{
@@ -332,6 +338,9 @@ namespace Reflex
 			window,
 			Xot::has_flag(self->flags, Window::FLAG_POINTER_THROUGH) &&
 			!Xot::has_flag(self->flags, Data::POINTER_THROUGH_PAUSED));
+
+		if (use_draw_cache(*self) && !self->draw_cache)
+			window->redraw();
 	}
 
 	static bool is_inside_window (Window* window, const Point& position);
@@ -395,12 +404,6 @@ namespace Reflex
 			if (!e.is_blocked())
 				View_update_tree(window->root(), e);
 		});
-	}
-
-	static bool
-	use_draw_cache (const Window::Data& self)
-	{
-		return is_pointer_through_by_alpha(self);
 	}
 
 	static void
