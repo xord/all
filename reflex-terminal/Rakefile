@@ -24,11 +24,11 @@ use_external_library 'https://github.com/ghostty-org/ghostty',
   # verified commit on ghostty's main branch. (Release tags up to v1.3.1 do
   # not contain the terminal/render C APIs.) Bump intentionally, then run
   # 'rake vendor:ghostty:update' and re-run the tests.
-  commit:  '9ee02ae601d3eec567723287e1c20bd0e9f1489c',# requires Zig 0.17.0
-  incdirs: 'zig-out/include',
-  srcdirs: 'NOSRC',
-  defs:    'GHOSTTY_STATIC',
-  &proc {
+  commit:      '9ee02ae601d3eec567723287e1c20bd0e9f1489c',# requires Zig 0.17.0
+  incdirs:     'zig-out/include',
+  srcdirs:     'NOSRC',
+  defs:        'GHOSTTY_STATIC',
+  after_clone: -> {
     opts  = '-Demit-lib-vt -Doptimize=ReleaseFast'
     opts += ' -Demit-xcframework=true'     if osx?
     opts += ' -Dtarget=x86_64-windows-gnu' if win32?

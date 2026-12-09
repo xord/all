@@ -307,8 +307,10 @@ module Xot
     def use_external_library(
       repos, branch: nil, tag: nil, commit: nil,
       incdirs: nil, srcdirs: nil, defs: [], excludes: [],
-      submodules: [], post_submodules: nil,
-      &after_clone_block)
+      submodules: [], after_submodules: nil,
+      after_clone: nil, &after_clone_block) # TODO: delete '&after_clone_block'
+
+      after_clone ||= after_clone_block
 
       name     = repos[%r{/([^/]+?)(:?\.git)?$}, 1]
       dir      = "#{vendor_dir}/#{name}"
@@ -348,10 +350,10 @@ module Xot
               else
                 submodules.each {|path| sh %( git submodule #{q} init #{path} )}
                 sh %( git submodule #{q} update --depth 1 )
-                sh post_submodules if post_submodules
+                after_submodules.call if after_submodules
               end
 
-              after_clone_block.call if after_clone_block
+              after_clone.call if after_clone
             end
             unless get_env :VENDOR_NOCOMPILE, false
               vendor_srcs_map(*srcdirs).each do |src, obj|
@@ -379,11 +381,11 @@ module Xot
     def use_boost_library(modules = [], branch: nil, tag: nil)
       default_modules = %w[tools/build libs/config]
       use_external_library 'https://github.com/boostorg/boost',
-        branch:          branch,
-        tag:             tag,
-        srcdirs:         'NOSRC',
-        submodules:      default_modules | modules.map {|mod| "libs/#{mod}"},
-        post_submodules: './bootstrap.sh && ./b2 headers'
+        branch:           branch,
+        tag:              tag,
+        srcdirs:          'NOSRC',
+        submodules:       default_modules | modules.map {|mod| "libs/#{mod}"},
+        after_submodules: -> {sh './bootstrap.sh && ./b2 headers'}
     end
 
     def define_placeholder_tasks()

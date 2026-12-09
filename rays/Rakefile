@@ -34,9 +34,9 @@ use_external_library 'https://github.com/mapbox/earcut.hpp',
   srcdirs: 'NOSRC'
 
 use_external_library 'https://github.com/andrewwillmott/splines-lib',
-  commit:   '11e7240d57b0d22871aec3308186a5fcf915ba77',
-  excludes: 'Test\.cpp',
-  &proc {
+  commit:      '11e7240d57b0d22871aec3308186a5fcf915ba77',
+  excludes:    'Test\.cpp',
+  after_clone: -> {
     filter_file 'Splines.cpp' do |cpp|
       <<~EOS + cpp
         #include <cstdint>

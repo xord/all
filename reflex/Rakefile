@@ -25,17 +25,17 @@ use_external_library 'https://github.com/erincatto/box2d',
   defs:    ['B2_MAX_WORLDS=256', *('BOX2D_DISABLE_SIMD' if wasm?)]
 
 use_external_library 'https://github.com/thestk/rtmidi',
-  tag:     '6.0.0',
-  incdirs: 'rtmidi',
-  srcdirs: 'rtmidi',
-  defs:    -> {
+  tag:         '6.0.0',
+  incdirs:     'rtmidi',
+  srcdirs:     'rtmidi',
+  defs:        -> {
     case
     when osx?   then '__MACOSX_CORE__'
     when win32? then '__WINDOWS_MM__'
     when linux? then '__LINUX_ALSA__'
     end
   }.call,
-  &proc {
+  after_clone: -> {
     sh %( mkdir rtmidi && cp RtMidi.* rtmidi )
 
     # the event loop of the app already takes in the port changes, and running
