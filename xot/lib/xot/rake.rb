@@ -308,7 +308,8 @@ module Xot
       repos, branch: nil, tag: nil, commit: nil,
       incdirs: nil, srcdirs: nil, defs: [], excludes: [],
       submodules: [], after_submodules: nil,
-      after_clone: nil, &after_clone_block) # TODO: delete '&after_clone_block'
+      after_clone: nil, build_after_clone: nil,
+      &after_clone_block) # TODO: delete '&after_clone_block'
 
       after_clone ||= after_clone_block
 
@@ -353,7 +354,8 @@ module Xot
                 after_submodules.call if after_submodules
               end
 
-              after_clone.call if after_clone
+              after_clone.call       if after_clone
+              build_after_clone.call if build_after_clone
             end
             unless get_env_bool :XORD_VENDOR_NOBUILD
               vendor_srcs_map(*srcdirs).each do |src, obj|
